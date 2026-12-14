@@ -45,6 +45,8 @@ pub struct Choice {
     pub label: String,
     /// The current value (`●`), or an assigned user (`✓`).
     pub marked: bool,
+    /// The letter that picks this choice at once (single-pick menus only).
+    pub key: Option<char>,
     pub pick: Pick,
 }
 
@@ -86,7 +88,7 @@ pub fn menu(state: &State, picker: &Picker) -> Option<Menu> {
     let item_id = card.item_id.clone();
     let simple = |title: String, choices: Vec<Choice>| Menu {
         title,
-        choices,
+        choices: with_keys(choices),
         mark: "●",
         loading: false,
         stays_open: false,
@@ -101,6 +103,7 @@ pub fn menu(state: &State, picker: &Picker) -> Option<Menu> {
                 .map(|o| Choice {
                     label: o.name.clone(),
                     marked: card.status_id.as_deref() == Some(&o.id),
+                    key: None,
                     pick: Pick::Send(Msg::SetStatus {
                         item_id: item_id.clone(),
                         status_id: o.id.clone(),
@@ -119,6 +122,7 @@ pub fn menu(state: &State, picker: &Picker) -> Option<Menu> {
                 .map(|o| Choice {
                     label: o.name.clone(),
                     marked: card.priority_id.as_deref() == Some(&o.id),
+                    key: None,
                     pick: Pick::Send(Msg::SetPriority {
                         item_id: item_id.clone(),
                         priority_id: Some(o.id.clone()),
@@ -128,6 +132,7 @@ pub fn menu(state: &State, picker: &Picker) -> Option<Menu> {
             choices.push(Choice {
                 label: "None".into(),
                 marked: card.priority_id.is_none(),
+                key: None,
                 pick: Pick::Send(Msg::SetPriority {
                     item_id: item_id.clone(),
                     priority_id: None,
@@ -144,6 +149,7 @@ pub fn menu(state: &State, picker: &Picker) -> Option<Menu> {
             .map(|(name, reason)| Choice {
                 label: name.into(),
                 marked: card.state == Some(IssueState::Closed) && card.state_reason == Some(reason),
+                key: None,
                 pick: Pick::Send(Msg::SetState {
                     item_id: item_id.clone(),
                     issue_state: IssueState::Closed,
@@ -155,6 +161,7 @@ pub fn menu(state: &State, picker: &Picker) -> Option<Menu> {
                 label: "Duplicate of…".into(),
                 marked: card.state == Some(IssueState::Closed)
                     && card.state_reason == Some(StateReason::Duplicate),
+                key: None,
                 pick: Pick::Open(PickerKind::Duplicate),
             });
             simple(format!("Close {} as", label(&card)), choices)
@@ -181,6 +188,7 @@ pub fn menu(state: &State, picker: &Picker) -> Option<Menu> {
                     .map(|c| Choice {
                         label: format!("{} {}", label(&c), c.title),
                         marked: false,
+                        key: None,
                         pick: Pick::Send(Msg::CloseAsDuplicate {
                             item_id: item_id.clone(),
                             original: c.item_id,
@@ -210,6 +218,7 @@ pub fn menu(state: &State, picker: &Picker) -> Option<Menu> {
                 Choice {
                     label: format!("Assign to me (@{})", viewer.login),
                     marked: card.is_assigned(&viewer.id),
+                    key: None,
                     pick: Pick::Send(toggle(viewer)),
                 },
             );
@@ -226,6 +235,7 @@ pub fn menu(state: &State, picker: &Picker) -> Option<Menu> {
                                 None => format!("@{}", u.login),
                             },
                             marked: card.is_assigned(&u.id),
+                            key: None,
                             pick: Pick::Send(toggle(u)),
                         },
                     )
@@ -245,6 +255,7 @@ pub fn menu(state: &State, picker: &Picker) -> Option<Menu> {
                     Choice {
                         label: l.name.clone(),
                         marked: card.has_label(&l.id),
+                        key: None,
                         pick: Pick::Send(Msg::ToggleLabel {
                             item_id: item_id.clone(),
                             label: l.clone(),
@@ -293,6 +304,28 @@ pub fn user_fields(user: &User) -> Vec<String> {
     out
 }
 
+/// Letters a single-pick menu keeps for moving and closing.
+const RESERVED: &[char] = &['j', 'k', 'g', 'q'];
+
+/// Give each choice a letter that picks it: the first free initial of a word
+/// in its label, else its first free letter. Lower case; `RESERVED` never.
+fn with_keys(choices: Vec<Choice>) -> Vec<Choice> {
+    let mut used: Vec<char> = RESERVED.to_vec();
+    choices
+        .into_iter()
+        .map(|c| {
+            let initials = c.label.split_whitespace().filter_map(|w| w.chars().next());
+            let key = initials
+                .chain(c.label.chars())
+                .filter(char::is_ascii_alphabetic)
+                .map(|ch| ch.to_ascii_lowercase())
+                .find(|ch| !used.contains(ch));
+            used.extend(key);
+            Choice { key, ..c }
+        })
+        .collect()
+}
+
 /// Where the cursor starts: on the current value, if there is one.
 pub fn initial_cursor(state: &State, kind: PickerKind, item_id: &str) -> usize {
     let probe = Picker {
@@ -315,6 +348,47 @@ mod tests {
 
     fn hit(query: &str, user: &User) -> bool {
         search::matches(&search::parse(query), &user_fields(user))
+    }
+
+    fn keys_of(labels: &[&str]) -> Vec<Option<char>> {
+        let choices = labels
+            .iter()
+            .map(|l| Choice {
+                label: (*l).into(),
+                marked: false,
+                key: None,
+                pick: Pick::Open(PickerKind::Status),
+            })
+            .collect();
+        with_keys(choices).into_iter().map(|c| c.key).collect()
+    }
+
+    #[test]
+    fn keys_are_free_initials_then_free_letters_never_reserved() {
+        assert_eq!(
+            keys_of(&[
+                "Todo",
+                "In Progress",
+                "Done",
+                "Done again",
+                "Queued",
+                "Go",
+                "jk"
+            ]),
+            [
+                Some('t'),
+                Some('i'),
+                Some('d'),
+                Some('a'),
+                Some('u'),
+                Some('o'),
+                None
+            ]
+        );
+        assert_eq!(
+            keys_of(&["Urgent", "High", "Medium", "Low", "None"]),
+            [Some('u'), Some('h'), Some('m'), Some('l'), Some('n')]
+        );
     }
 
     #[test]

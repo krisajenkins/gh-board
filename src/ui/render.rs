@@ -111,7 +111,11 @@ fn render_picker(frame: &mut Frame, menu: &Menu, cursor: usize) {
         .iter()
         .map(|c| {
             let mark = if c.marked { menu.mark } else { " " };
-            (format!(" {mark} {} ", c.label), true)
+            let row = match c.key {
+                Some(k) => format!(" {mark} {k}  {} ", c.label),
+                None => format!(" {mark} {} ", c.label),
+            };
+            (row, true)
         })
         .collect();
     if menu.loading {
@@ -135,7 +139,7 @@ fn render_picker(frame: &mut Frame, menu: &Menu, cursor: usize) {
         (true, true) => " type to filter · Enter toggles · Esc done ",
         (true, false) => " type to filter · Enter picks · Esc cancels ",
         (false, true) => " Enter toggles · Esc done ",
-        (false, false) => " Enter picks · Esc cancels ",
+        (false, false) => " letter or Enter picks · Esc cancels ",
     };
     const PROMPT: &str = "› ";
     let title = format!(" {} ", menu.title);

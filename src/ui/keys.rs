@@ -74,6 +74,8 @@ pub const HELP: &[(&str, &str)] = &[
     ("y", "copy the card's URL to the clipboard"),
     ("Y", "copy agent context for the card (for an agent)"),
     ("s p a", "status / priority / assignee picker for the card"),
+    ("s d  p h", "pick by letter: status Done, priority High..."),
+    ("m", "assign the card to me"),
     ("Enter", "card detail"),
     ("?", "this help"),
     ("q", "quit"),
@@ -217,27 +219,37 @@ fn picker_key(ui: UiState, state: &State, picker: Picker, key: KeyEvent) -> (UiS
     if key.code == KeyCode::Esc || ctrl(&key, 'c') {
         return close();
     }
+    let choose = |at: usize| match m.choices.get(at).map(|c| &c.pick) {
+        Some(Pick::Open(kind)) => (
+            with_mode(
+                ui.clone(),
+                Mode::Picker(Picker {
+                    kind: *kind,
+                    cursor: initial_cursor(state, *kind, &picker.item_id),
+                    filter: String::new(),
+                    ..picker.clone()
+                }),
+            ),
+            Outcome::default(),
+        ),
+        Some(Pick::Send(msg)) if m.stays_open => (
+            with_mode(
+                ui.clone(),
+                Mode::Picker(Picker {
+                    cursor: at,
+                    ..picker.clone()
+                }),
+            ),
+            Outcome::msg(msg.clone()),
+        ),
+        Some(Pick::Send(msg)) => (
+            with_mode(ui.clone(), Mode::Board),
+            Outcome::msg(msg.clone()),
+        ),
+        None => (ui.clone(), Outcome::default()),
+    };
     if key.code == KeyCode::Enter {
-        return match m.choices.get(cursor).map(|c| &c.pick) {
-            Some(Pick::Open(kind)) => (
-                with_mode(
-                    ui,
-                    Mode::Picker(Picker {
-                        kind: *kind,
-                        cursor: initial_cursor(state, *kind, &picker.item_id),
-                        filter: String::new(),
-                        ..picker
-                    }),
-                ),
-                Outcome::default(),
-            ),
-            Some(Pick::Send(msg)) if m.stays_open => (
-                with_mode(ui, Mode::Picker(Picker { cursor, ..picker })),
-                Outcome::msg(msg.clone()),
-            ),
-            Some(Pick::Send(msg)) => (with_mode(ui, Mode::Board), Outcome::msg(msg.clone())),
-            None => (ui, Outcome::default()),
-        };
+        return choose(cursor);
     }
     match key.code {
         KeyCode::Down => return moved((cursor + 1).min(last)),
@@ -271,6 +283,15 @@ fn picker_key(ui: UiState, state: &State, picker: Picker, key: KeyEvent) -> (UiS
         KeyCode::Char('k') => moved(cursor.saturating_sub(1)),
         KeyCode::Char('g') => moved(0),
         KeyCode::Char('G') => moved(last),
+        // A choice's letter picks it, in either case.
+        KeyCode::Char(c) => match m
+            .choices
+            .iter()
+            .position(|choice| choice.key == Some(c.to_ascii_lowercase()))
+        {
+            Some(at) => choose(at),
+            None => (ui, Outcome::default()),
+        },
         _ => (ui, Outcome::default()),
     }
 }
@@ -620,6 +641,12 @@ fn board_key(ui: UiState, state: &State, key: KeyEvent) -> (UiState, Outcome) {
         },
         KeyCode::Char('Y') => match board(state).focused() {
             Some(card) => Outcome::action(copy_context(state, card)),
+            None => Outcome::default(),
+        },
+        KeyCode::Char('m') => match board(state).focused() {
+            Some(card) => Outcome::msg(Msg::AssignMe {
+                item_id: card.item_id.clone(),
+            }),
             None => Outcome::default(),
         },
         KeyCode::Char(c @ ('s' | 'p' | 'a')) => {

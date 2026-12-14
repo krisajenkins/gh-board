@@ -85,6 +85,7 @@ column's cards are above `↑` and below `↓`.
 | `R`             | Reload everything from GitHub.                                |
 | `!`             | Review failed changes.                                        |
 | `s` `p` `a`     | Status / priority / assignee picker for the focused card, as in the detail view. |
+| `m`             | Assign the focused card to me.                                |
 | `Enter`         | Open the card's detail view.                                  |
 | `o`             | Open the card in the browser.                                 |
 | `y`             | Copy the card's URL to the clipboard.                         |
@@ -139,6 +140,13 @@ GitHub confirms it or `!` if it failed.
 
 Pickers: `j`/`k` or arrows to move, `Enter` to pick, `Esc` to cancel; the
 current value is marked `●`, assigned users and the card's labels `✓`.
+
+In the status, priority and close pickers each choice has a letter beside it:
+the first free initial of a word in its name (never `j k g q`, which move and
+close). Press it, in either case, to pick at once, so two keys set a field,
+on the board or in the detail view: `s d` sets the status to Done, `s b`
+Blocked, `p h` the priority to High, `p m` Medium, `p n` none, and `x n`
+closes as not planned. The letters follow your project's own option names.
 
 In the assignee and label pickers, typing filters fuzzily, as the board's `/`
 search does (`jdt` finds `@jdetter`; `me` finds "Assign to me"; `gfi` finds

@@ -935,7 +935,7 @@ fn picker_over_the_detail() {
     let (ui, s, _, _) = press(UiState::default(), detail_open(), &[ch('s'), ch('j')]);
     let t = draw(&s, &ui);
     assert_snapshot!(t.backend());
-    let y = find_row(&t, "│   Blocked").expect("the cursor row");
+    let y = find_row(&t, "│   b  Blocked").expect("the cursor row");
     let x = row_text(&t, y)
         .find("Blocked")
         .map(|b| row_text(&t, y)[..b].chars().count());
@@ -1139,4 +1139,96 @@ fn board_picker_keys_do_nothing_without_a_card() {
         assert_eq!(ui.mode, Mode::Board);
         assert!(sent.is_empty() && acts.is_empty());
     }
+}
+
+// Picking by letter -----------------------------------------------------------
+
+#[test]
+fn a_letter_picks_status_and_priority_from_the_board() {
+    let (ui, _, sent, _) = press(UiState::default(), board_on_3(), &[ch('s'), ch('d')]);
+    assert_eq!(ui.mode, Mode::Board);
+    assert_eq!(
+        sent,
+        vec![Msg::SetStatus {
+            item_id: ITEM3.into(),
+            status_id: "s-done".into(),
+        }]
+    );
+    let (_, _, sent, _) = press(UiState::default(), board_on_3(), &[ch('p'), ch('h')]);
+    assert_eq!(
+        sent,
+        vec![Msg::SetPriority {
+            item_id: ITEM3.into(),
+            priority_id: Some("p-high".into()),
+        }]
+    );
+}
+
+#[test]
+fn a_letter_picks_in_the_detail_in_either_case() {
+    let (ui, s, sent, _) = press(UiState::default(), detail_open(), &[ch('s'), ch('B')]);
+    assert_eq!(ui.mode, Mode::Board);
+    assert!(s.detail.is_some(), "the detail stays open");
+    assert_eq!(
+        sent,
+        vec![Msg::SetStatus {
+            item_id: ITEM3.into(),
+            status_id: "s-blocked".into(),
+        }]
+    );
+    let (_, _, sent, _) = press(UiState::default(), detail_open(), &[ch('p'), ch('n')]);
+    assert_eq!(
+        sent,
+        vec![Msg::SetPriority {
+            item_id: ITEM3.into(),
+            priority_id: None,
+        }]
+    );
+}
+
+#[test]
+fn close_picker_letters_close_or_open_the_duplicate_picker() {
+    let (_, _, sent, _) = press(UiState::default(), detail_open(), &[ch('x'), ch('n')]);
+    assert_eq!(
+        sent,
+        vec![Msg::SetState {
+            item_id: ITEM3.into(),
+            issue_state: IssueState::Closed,
+            reason: Some(StateReason::NotPlanned),
+        }]
+    );
+    let (ui, _, sent, _) = press(UiState::default(), detail_open(), &[ch('x'), ch('d')]);
+    assert!(sent.is_empty());
+    assert_eq!(picker_mode(&ui).kind, PickerKind::Duplicate);
+}
+
+#[test]
+fn moving_keys_still_move_and_unknown_letters_do_nothing() {
+    let (ui, _, sent, _) = press(
+        UiState::default(),
+        board_on_3(),
+        &[ch('s'), ch('j'), ch('z')],
+    );
+    assert!(sent.is_empty());
+    assert_eq!(picker_mode(&ui).cursor, 1);
+}
+
+#[test]
+fn letters_in_a_filterable_picker_filter_rather_than_pick() {
+    let (ui, s) = assignee_picker();
+    let (ui, _, sent, _) = press(ui, s, &[ch('m')]);
+    assert!(sent.is_empty());
+    assert_eq!(picker_mode(&ui).filter, "m");
+}
+
+#[test]
+fn m_on_the_board_assigns_the_focused_card_to_me() {
+    let (ui, _, sent, _) = press(UiState::default(), board_on_3(), &[ch('m')]);
+    assert_eq!(ui.mode, Mode::Board);
+    assert_eq!(
+        sent,
+        vec![Msg::AssignMe {
+            item_id: ITEM3.into()
+        }]
+    );
 }
