@@ -1055,3 +1055,88 @@ fn shift_y_while_the_detail_loads_leaves_out_what_is_not_there() {
     assert!(!text.contains("### Description"), "{text}");
     assert!(!text.contains("### Comments"), "{text}");
 }
+
+// Pickers from the board ------------------------------------------------------
+
+/// The standard board with #3 focused and no detail open.
+fn board_on_3() -> State {
+    step(loaded(), Msg::Focus(Direction::Down))
+}
+
+#[test]
+fn board_status_picker_acts_on_the_focused_card_without_the_detail() {
+    let (ui, s, sent, _) = press(UiState::default(), board_on_3(), &[ch('s')]);
+    assert!(sent.is_empty());
+    assert!(s.detail.is_none(), "no detail opens");
+    let p = picker_mode(&ui);
+    assert_eq!(
+        (p.kind, p.item_id.as_str(), p.cursor),
+        (PickerKind::Status, ITEM3, 0)
+    );
+    assert!(
+        find_row(&draw(&s, &ui), "Status for").is_some(),
+        "drawn over the board"
+    );
+    let (ui, s, sent, _) = press(ui, s, &[ch('j'), ch('j'), key(KeyCode::Enter)]);
+    assert_eq!(ui.mode, Mode::Board, "back to the board");
+    assert!(s.detail.is_none());
+    assert_eq!(
+        sent,
+        vec![Msg::SetStatus {
+            item_id: ITEM3.into(),
+            status_id: "s-prog".into(),
+        }]
+    );
+}
+
+#[test]
+fn board_priority_picker_opens_on_the_focused_card() {
+    let (ui, s, _, _) = press(UiState::default(), board_on_3(), &[ch('p')]);
+    let p = picker_mode(&ui);
+    assert_eq!((p.kind, p.item_id.as_str()), (PickerKind::Priority, ITEM3));
+    assert!(s.detail.is_none());
+}
+
+#[test]
+fn board_priority_picker_needs_a_priority_field() {
+    let mut s = board_on_3();
+    if let Some(m) = s.meta.as_mut() {
+        m.priority_field = None;
+    }
+    let (ui, _, sent, acts) = press(UiState::default(), s, &[ch('p')]);
+    assert_eq!(ui.mode, Mode::Board, "no picker");
+    assert!(sent.is_empty());
+    assert_eq!(
+        acts,
+        vec![Action::Notify(
+            "This board has no priority field".into(),
+            Level::Warn
+        )]
+    );
+}
+
+#[test]
+fn board_assignee_picker_loads_users_and_toggles() {
+    let (ui, s, sent, _) = press(UiState::default(), board_on_3(), &[ch('a')]);
+    assert_eq!(
+        sent,
+        vec![Msg::LoadAssignable {
+            repo_id: "r-plans".into(),
+            repo: "acme/plans".into(),
+        }]
+    );
+    let s = with_assignable(s);
+    let (ui, _, sent, _) = press(ui, s, &[key(KeyCode::Enter)]);
+    assert!(matches!(&sent[..], [Msg::ToggleAssignee { item_id, .. }] if item_id == ITEM3));
+    assert_eq!(picker_mode(&ui).kind, PickerKind::Assignee, "stays open");
+}
+
+#[test]
+fn board_picker_keys_do_nothing_without_a_card() {
+    let s = loaded_with(config(), cards([]));
+    for c in ['s', 'p', 'a'] {
+        let (ui, _, sent, acts) = press(UiState::default(), s.clone(), &[ch(c)]);
+        assert_eq!(ui.mode, Mode::Board);
+        assert!(sent.is_empty() && acts.is_empty());
+    }
+}

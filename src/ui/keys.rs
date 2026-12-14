@@ -73,6 +73,7 @@ pub const HELP: &[(&str, &str)] = &[
     ("o", "open the card in the browser"),
     ("y", "copy the card's URL to the clipboard"),
     ("Y", "copy agent context for the card (for an agent)"),
+    ("s p a", "status / priority / assignee picker for the card"),
     ("Enter", "card detail"),
     ("?", "this help"),
     ("q", "quit"),
@@ -338,19 +339,8 @@ fn detail_key(ui: UiState, state: &State, key: KeyEvent) -> (UiState, Outcome) {
         return (ui, Outcome::default());
     };
     let item_id = card.item_id.clone();
-    let open = |ui: UiState, kind: PickerKind| {
-        let cursor = initial_cursor(state, kind, &item_id);
-        with_mode(
-            ui,
-            Mode::Picker(Picker {
-                kind,
-                item_id: item_id.clone(),
-                cursor,
-                filter: String::new(),
-            }),
-        )
-    };
     let edit = |kind, initial: String| Outcome::action(Action::Edit(Edit { kind, initial }));
+    let pick = |ui, kind| open_picker(ui, state, &card, kind);
     match key.code {
         KeyCode::Char('o') => match card.url {
             Some(url) => (ui, Outcome::action(Action::OpenUrl(url))),
@@ -363,24 +353,8 @@ fn detail_key(ui: UiState, state: &State, key: KeyEvent) -> (UiState, Outcome) {
         KeyCode::Char('Y') => (ui, Outcome::action(copy_context(state, &card))),
         KeyCode::Char('m') => (ui, Outcome::msg(Msg::AssignMe { item_id })),
         KeyCode::Char('u') => (ui, Outcome::msg(Msg::UnassignAll { item_id })),
-        KeyCode::Char('s') => (open(ui, PickerKind::Status), Outcome::default()),
-        KeyCode::Char('p') => {
-            let has_field = state
-                .meta
-                .as_ref()
-                .is_some_and(|m| m.priority_field.is_some());
-            if has_field {
-                (open(ui, PickerKind::Priority), Outcome::default())
-            } else {
-                (
-                    ui,
-                    Outcome::action(Action::Notify(
-                        "This board has no priority field".into(),
-                        Level::Warn,
-                    )),
-                )
-            }
-        }
+        KeyCode::Char('s') => pick(ui, PickerKind::Status),
+        KeyCode::Char('p') => pick(ui, PickerKind::Priority),
         KeyCode::Char('x') if card.state == Some(IssueState::Closed) => (
             ui,
             Outcome::msg(Msg::SetState {
@@ -389,22 +363,9 @@ fn detail_key(ui: UiState, state: &State, key: KeyEvent) -> (UiState, Outcome) {
                 reason: None,
             }),
         ),
-        KeyCode::Char('x') => (open(ui, PickerKind::Close), Outcome::default()),
-        // The multiselects, fetching the card's repository's list to pick
-        // from if it is not here yet.
-        KeyCode::Char('a') => (
-            open(ui, PickerKind::Assignee),
-            load_for(&card, &state.assignable, |repo_id, repo| {
-                Msg::LoadAssignable { repo_id, repo }
-            }),
-        ),
-        KeyCode::Char('l') => (
-            open(ui, PickerKind::Label),
-            load_for(&card, &state.labels, |repo_id, repo| Msg::LoadLabels {
-                repo_id,
-                repo,
-            }),
-        ),
+        KeyCode::Char('x') => pick(ui, PickerKind::Close),
+        KeyCode::Char('a') => pick(ui, PickerKind::Assignee),
+        KeyCode::Char('l') => pick(ui, PickerKind::Label),
         KeyCode::Char('c') => (
             ui,
             edit(
@@ -439,6 +400,42 @@ fn detail_key(ui: UiState, state: &State, key: KeyEvent) -> (UiState, Outcome) {
         }
         _ => (ui, Outcome::default()),
     }
+}
+
+/// Open a picker on a card, from the board or the detail view. The priority
+/// picker needs the board to have a priority field; the multiselects fetch
+/// the card's repository's list to pick from if it is not here yet.
+fn open_picker(ui: UiState, state: &State, card: &Card, kind: PickerKind) -> (UiState, Outcome) {
+    let has_priority = state
+        .meta
+        .as_ref()
+        .is_some_and(|m| m.priority_field.is_some());
+    if kind == PickerKind::Priority && !has_priority {
+        return (
+            ui,
+            Outcome::action(Action::Notify(
+                "This board has no priority field".into(),
+                Level::Warn,
+            )),
+        );
+    }
+    let out = match kind {
+        PickerKind::Assignee => load_for(card, &state.assignable, |repo_id, repo| {
+            Msg::LoadAssignable { repo_id, repo }
+        }),
+        PickerKind::Label => load_for(card, &state.labels, |repo_id, repo| Msg::LoadLabels {
+            repo_id,
+            repo,
+        }),
+        _ => Outcome::default(),
+    };
+    let picker = Picker {
+        kind,
+        item_id: card.item_id.clone(),
+        cursor: initial_cursor(state, kind, &card.item_id),
+        filter: String::new(),
+    };
+    (with_mode(ui, Mode::Picker(picker)), out)
 }
 
 /// `load(repo_id, repo)` for the card's repository, unless its list is
@@ -625,6 +622,17 @@ fn board_key(ui: UiState, state: &State, key: KeyEvent) -> (UiState, Outcome) {
             Some(card) => Outcome::action(copy_context(state, card)),
             None => Outcome::default(),
         },
+        KeyCode::Char(c @ ('s' | 'p' | 'a')) => {
+            let Some(card) = board(state).focused().cloned() else {
+                return (ui, Outcome::default());
+            };
+            let kind = match c {
+                's' => PickerKind::Status,
+                'p' => PickerKind::Priority,
+                _ => PickerKind::Assignee,
+            };
+            return open_picker(ui, state, &card, kind);
+        }
         KeyCode::Enter => {
             return (
                 UiState {

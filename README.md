@@ -84,6 +84,7 @@ column's cards are above `↑` and below `↓`.
 | `D`             | Show / hide the `--hidden` columns.                           |
 | `R`             | Reload everything from GitHub.                                |
 | `!`             | Review failed changes.                                        |
+| `s` `p` `a`     | Status / priority / assignee picker for the focused card, as in the detail view. |
 | `Enter`         | Open the card's detail view.                                  |
 | `o`             | Open the card in the browser.                                 |
 | `y`             | Copy the card's URL to the clipboard.                         |
