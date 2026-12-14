@@ -75,7 +75,7 @@ pub const HELP: &[(&str, &str)] = &[
     ("Y", "copy agent context for the card (for an agent)"),
     ("s p a", "status / priority / assignee picker for the card"),
     ("s d  p h", "pick by letter: status Done, priority High..."),
-    ("m", "assign the card to me"),
+    ("m u", "assign the card to me / unassign everyone"),
     ("Enter", "card detail"),
     ("?", "this help"),
     ("q", "quit"),
@@ -645,6 +645,12 @@ fn board_key(ui: UiState, state: &State, key: KeyEvent) -> (UiState, Outcome) {
         },
         KeyCode::Char('m') => match board(state).focused() {
             Some(card) => Outcome::msg(Msg::AssignMe {
+                item_id: card.item_id.clone(),
+            }),
+            None => Outcome::default(),
+        },
+        KeyCode::Char('u') => match board(state).focused() {
+            Some(card) => Outcome::msg(Msg::UnassignAll {
                 item_id: card.item_id.clone(),
             }),
             None => Outcome::default(),

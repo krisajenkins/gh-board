@@ -1232,3 +1232,15 @@ fn m_on_the_board_assigns_the_focused_card_to_me() {
         }]
     );
 }
+
+#[test]
+fn u_on_the_board_unassigns_everyone_from_the_focused_card() {
+    let (ui, _, sent, _) = press(UiState::default(), board_on_3(), &[ch('u')]);
+    assert_eq!(ui.mode, Mode::Board);
+    assert_eq!(
+        sent,
+        vec![Msg::UnassignAll {
+            item_id: ITEM3.into()
+        }]
+    );
+}

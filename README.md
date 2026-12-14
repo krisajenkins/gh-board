@@ -85,7 +85,7 @@ column's cards are above `↑` and below `↓`.
 | `R`             | Reload everything from GitHub.                                |
 | `!`             | Review failed changes.                                        |
 | `s` `p` `a`     | Status / priority / assignee picker for the focused card, as in the detail view. |
-| `m`             | Assign the focused card to me.                                |
+| `m` / `u`       | Assign the focused card to me / unassign everyone.            |
 | `Enter`         | Open the card's detail view.                                  |
 | `o`             | Open the card in the browser.                                 |
 | `y`             | Copy the card's URL to the clipboard.                         |
