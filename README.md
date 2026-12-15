@@ -70,29 +70,29 @@ in vim, the right of the status line shows where you are: how many columns
 are off screen to the left `←` and right `→`, and how many of the focused
 column's cards are above `↑` and below `↓`.
 
-| Key             | Action                                                        |
-| --------------- | ------------------------------------------------------------- |
-| `h j k l`       | Move focus (arrows work too). `gg` / `G`: top / bottom.       |
-| `0`             | Show all priorities.                                          |
-| `1`..`n`        | Show one priority, in field order (Urgent, High, ...).        |
-| `n+1`           | Show cards with no priority (`5` with four options).          |
-| `/`             | Fuzzy search, filtering as you type. `Enter` keeps it, `Esc` undoes. |
-| `Esc` `Ctrl-l`  | Clear the search (`Ctrl-l` also redraws).                     |
-| `<` / `>`       | Move the card to the previous / next status column.           |
-| `n`             | New issue in the focused column, at the filtered priority.    |
-| `F`             | Send feedback: files an issue on gh-board's own repository. Type a title, then write an optional description in `$EDITOR` (`:cq` cancels). |
-| `D`             | Show / hide the `--hidden` columns.                           |
-| `R`             | Reload everything from GitHub.                                |
-| `!`             | Review failed changes.                                        |
-| `s` `p` `a`     | Status / priority / assignee picker for the focused card, as in the detail view. |
-| `m` / `u`       | Assign the focused card to me / unassign everyone.            |
-| `Enter`         | Open the card's detail view.                                  |
-| `o`             | Open the card in the browser.                                 |
-| `y`             | Copy the card's URL to the clipboard.                         |
-| `Y`             | Copy agent context for the card: Markdown describing the project and the card, telling an agent with `gh` to act on it. Paste it into `claude` and ask, say, "Can you research this?". |
-| `C`             | Show / hide Claude in a floating pane, with context (needs Zellij; see [Claude](#claude)). |
-| `?`             | Key help.                                                     |
-| `q` `Ctrl-c`    | Quit. Nothing is saved. If changes are still being sent, asks first. |
+| Group         | Key             | Action                                                        |
+| ------------- | --------------- | ------------------------------------------------------------- |
+| Move and view | `D`             | Show / hide the `--hidden` columns.                           |
+|               | `Enter`         | Open the card's detail view.                                  |
+|               | `h j k l`       | Move focus (arrows work too). `gg` / `G`: top / bottom.       |
+| Filter        | `/`             | Fuzzy search, filtering as you type. `Enter` keeps it, `Esc` undoes. |
+|               | `0`             | Show all priorities.                                          |
+|               | `1`..`n`        | Show one priority, in field order (Urgent, High, ...).        |
+|               | `Esc` `Ctrl-l`  | Clear the search (`Ctrl-l` also redraws).                     |
+|               | `n+1`           | Show cards with no priority (`5` with four options).          |
+| Change        | `<` / `>`       | Move the card to the previous / next status column.           |
+|               | `m` / `u`       | Assign the focused card to me / unassign everyone.            |
+|               | `n`             | New issue in the focused column, at the filtered priority.    |
+|               | `s` `p` `a`     | Status / priority / assignee picker for the focused card, as in the detail view. |
+| Open and copy | `C`             | Show / hide Claude in a floating pane, with context (needs Zellij; see [Claude](#claude)). |
+|               | `o`             | Open the card in the browser.                                 |
+|               | `y`             | Copy the card's URL to the clipboard.                         |
+|               | `Y`             | Copy agent context for the card: Markdown describing the project and the card, telling an agent with `gh` to act on it. Paste it into `claude` and ask, say, "Can you research this?". |
+| General       | `!`             | Review failed changes.                                        |
+|               | `?`             | Key help.                                                     |
+|               | `F`             | Send feedback: files an issue on gh-board's own repository. Type a title, then write an optional description in `$EDITOR` (`:cq` cancels). |
+|               | `q` `Ctrl-c`    | Quit. Nothing is saved. If changes are still being sent, asks first. |
+|               | `R`             | Reload everything from GitHub.                                |
 
 In the search, new-issue and feedback prompts, `Backspace`, `Ctrl-w` and
 `Ctrl-u` edit.
@@ -143,24 +143,26 @@ Outside Zellij, `C` says so and does nothing.
 first). It follows the board live: a change shows at once, marked `~` until
 GitHub confirms it or `!` if it failed.
 
-| Key             | Action                                                        |
-| --------------- | ------------------------------------------------------------- |
-| `j k` `Ctrl-d` `Ctrl-u` | Scroll; `gg` / `G` top / bottom.                      |
-| `e`             | Edit the description in your editor.                          |
-| `c`             | Write a comment in your editor.                               |
-| `s` / `p`       | Status / priority picker (priority has a "None").             |
-| `a`             | Assignee picker, "Assign to me" first; type to filter.        |
-| `m` / `u`       | Assign me / unassign everyone.                                |
-| `l`             | Label picker: the repository's labels; type to filter.        |
-| `x`             | Close (Completed / Not planned / Duplicate of…), or reopen a closed issue. |
-| `<` `>` `!`     | As on the board.                                              |
-| `o`             | Open in the browser.                                          |
-| `y`             | Copy the URL to the clipboard.                                |
-| `Y`             | Copy agent context, as on the board, plus the description and loaded comments. |
-| `C`             | Show / hide Claude, as on the board; it is told the description and loaded comments too. |
-| `r`             | Reload.                                                       |
-| `F`             | Send feedback about gh-board itself (as on the board).        |
-| `q` `Esc`       | Close the detail view.                                        |
+| Group         | Key             | Action                                                        |
+| ------------- | --------------- | ------------------------------------------------------------- |
+| Scroll        | `j k` `Ctrl-d` `Ctrl-u` | Scroll; `gg` / `G` top / bottom.                      |
+| Change        | `<` `>`         | Move to the previous / next status, as on the board.          |
+|               | `a`             | Assignee picker, "Assign to me" first; type to filter.        |
+|               | `c`             | Write a comment in your editor.                               |
+|               | `e`             | Edit the description in your editor.                          |
+|               | `l`             | Label picker: the repository's labels; type to filter.        |
+|               | `m` / `u`       | Assign me / unassign everyone.                                |
+|               | `s` / `p`       | Status / priority picker (priority has a "None").             |
+|               | `x`             | Close (Completed / Not planned / Duplicate of…), or reopen a closed issue. |
+| Open and copy | `C`             | Show / hide Claude, as on the board; it is told the description and loaded comments too. |
+|               | `o`             | Open in the browser.                                          |
+|               | `y`             | Copy the URL to the clipboard.                                |
+|               | `Y`             | Copy agent context, as on the board, plus the description and loaded comments. |
+| General       | `!`             | Review failed changes, as on the board.                       |
+|               | `?`             | Key help.                                                     |
+|               | `F`             | Send feedback about gh-board itself (as on the board).        |
+|               | `q` `Esc`       | Close the detail view.                                        |
+|               | `r`             | Reload.                                                       |
 
 Pickers: `j`/`k` or arrows to move, `Enter` to pick, `Esc` to cancel; the
 current value is marked `●`, assigned users and the card's labels `✓`.

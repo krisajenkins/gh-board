@@ -7,32 +7,53 @@ use ratatui::text::{Line, Span};
 
 use crate::model::{self, Detail, OpKind, OpState, State};
 use crate::types::{Card, IssueState, Meta};
+use crate::ui::keys::Help;
 use crate::ui::text::{width, wrap};
 use crate::ui::theme;
 
 /// The detail view's keys, for the help overlay and the README.
-pub const HELP: &[(&str, &str)] = &[
-    ("j k", "scroll (arrows too); C-d C-u half a page"),
-    ("gg G", "top / bottom"),
-    ("e", "edit the description in $EDITOR"),
-    ("c", "comment, in $EDITOR"),
-    ("s", "status picker; its letters pick (s d: Done)"),
-    ("p", "priority picker; its letters pick (p h: High)"),
-    ("a", "assignees (type to filter; Enter toggles)"),
-    ("m", "assign me"),
-    ("u", "unassign everyone"),
-    ("l", "labels (type to filter; Enter toggles)"),
-    ("x", "close (completed / not planned / duplicate) or reopen"),
-    ("< >", "move to the previous / next status"),
-    ("!", "review failed changes"),
-    ("o", "open in the browser"),
-    ("y", "copy the URL"),
-    ("Y", "copy agent context, with description and comments"),
-    ("C", "show / hide Claude, with context (Zellij)"),
-    ("r", "reload"),
-    ("F", "feedback on gh-board (title, then $EDITOR)"),
-    ("?", "this help"),
-    ("q Esc", "close the detail view"),
+pub const HELP: Help = &[
+    (
+        "Scroll",
+        &[
+            ("gg G", "top / bottom"),
+            ("j k", "scroll (arrows too); C-d C-u half a page"),
+        ],
+    ),
+    (
+        "Change",
+        &[
+            ("< >", "move to the previous / next status"),
+            ("a", "assignees (type to filter; Enter toggles)"),
+            ("c", "comment, in $EDITOR"),
+            ("e", "edit the description in $EDITOR"),
+            ("l", "labels (type to filter; Enter toggles)"),
+            ("m", "assign me"),
+            ("p", "priority picker; its letters pick (p h: High)"),
+            ("s", "status picker; its letters pick (s d: Done)"),
+            ("u", "unassign everyone"),
+            ("x", "close (completed / not planned / duplicate) or reopen"),
+        ],
+    ),
+    (
+        "Open and copy",
+        &[
+            ("C", "show / hide Claude, with context (Zellij)"),
+            ("o", "open in the browser"),
+            ("y", "copy the URL"),
+            ("Y", "copy agent context, with description and comments"),
+        ],
+    ),
+    (
+        "General",
+        &[
+            ("!", "review failed changes"),
+            ("?", "this help"),
+            ("F", "feedback on gh-board (title, then $EDITOR)"),
+            ("q Esc", "close the detail view"),
+            ("r", "reload"),
+        ],
+    ),
 ];
 
 /// The hint in the detail box's bottom border.

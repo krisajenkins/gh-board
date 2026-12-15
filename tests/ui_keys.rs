@@ -673,3 +673,17 @@ fn claude_context_without_cards_says_so() {
     let text = claude_context(handle_key(&UiState::default(), &s, ch('C')).1);
     assert!(text.contains("No card is focused."), "{text}");
 }
+
+// Help -------------------------------------------------------------------------
+
+#[test]
+fn help_groups_are_sorted_by_key() {
+    use gh_board::ui::keys::{HELP, Help, help_order};
+    let detail: Help = gh_board::ui::detail::HELP;
+    for (group, keys) in HELP.iter().chain(detail) {
+        let order: Vec<&str> = keys.iter().map(|(k, _)| *k).collect();
+        let mut sorted = order.clone();
+        sorted.sort_by_key(|k| help_order(k));
+        assert_eq!(order, sorted, "{group}");
+    }
+}

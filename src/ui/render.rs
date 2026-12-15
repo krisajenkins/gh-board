@@ -8,7 +8,7 @@ use ratatui::widgets::{Block, BorderType, Clear, Paragraph};
 
 use crate::model::{self, BoardView, Column, State};
 use crate::types::Meta;
-use crate::ui::keys::HELP;
+use crate::ui::keys::{HELP, Help};
 use crate::ui::layout::{GAP, column_layout, fitting};
 use crate::ui::picker::{self, Menu};
 use crate::ui::state::{Areas, Mode, UiState};
@@ -514,14 +514,18 @@ fn centered(area: Rect, w: usize, h: usize) -> Rect {
     )
 }
 
-fn render_help(frame: &mut Frame, title: &str, keys: &[(&str, &str)]) {
-    let lines: Vec<Line> = keys
+fn render_help(frame: &mut Frame, title: &str, help: Help) {
+    let lines: Vec<Line> = help
         .iter()
-        .map(|(key, desc)| {
-            Line::from(vec![
-                Span::styled(format!(" {key:<8}"), theme::KEY),
-                Span::raw(format!(" {desc} ")),
-            ])
+        .flat_map(|(group, keys)| {
+            let heading = Line::styled(format!(" {group}"), theme::HEADER);
+            let keys = keys.iter().map(|(key, desc)| {
+                Line::from(vec![
+                    Span::styled(format!("   {key:<8}"), theme::KEY),
+                    Span::raw(format!(" {desc} ")),
+                ])
+            });
+            std::iter::once(heading).chain(keys)
         })
         .collect();
     let w = lines.iter().map(Line::width).max().unwrap_or(0) + 2;

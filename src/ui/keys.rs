@@ -60,32 +60,72 @@ impl Outcome {
     }
 }
 
+/// Help for some keys: titled groups of (keys, what they do). Within a group
+/// the keys are in [`help_order`].
+pub type Help = &'static [(&'static str, &'static [(&'static str, &'static str)])];
+
 /// The board's keys, for the help overlay and the README.
-pub const HELP: &[(&str, &str)] = &[
-    ("h j k l", "move focus (arrows too)"),
-    ("gg G", "first / last card in the column"),
-    ("0", "show all priorities"),
-    ("1..n", "show one priority, in field order"),
-    ("n+1", "show cards with no priority"),
-    ("/", "fuzzy search, live (Enter keeps, Esc undoes)"),
-    ("Esc C-l", "clear the search (C-l also redraws)"),
-    ("< >", "move the card to the previous / next status"),
-    ("n", "new issue here, at the filtered priority"),
-    ("F", "feedback on gh-board (title, then $EDITOR)"),
-    ("D", "show / hide hidden statuses"),
-    ("R", "reload everything from GitHub"),
-    ("!", "review failed changes"),
-    ("o", "open the card in the browser"),
-    ("y", "copy the card's URL to the clipboard"),
-    ("Y", "copy agent context for the card (for an agent)"),
-    ("C", "show / hide Claude, with context (Zellij)"),
-    ("s p a", "status / priority / assignee picker for the card"),
-    ("s d  p h", "pick by letter: status Done, priority High..."),
-    ("m u", "assign the card to me / unassign everyone"),
-    ("Enter", "card detail"),
-    ("?", "this help"),
-    ("q", "quit"),
+pub const HELP: Help = &[
+    (
+        "Move and view",
+        &[
+            ("D", "show / hide hidden statuses"),
+            ("Enter", "card detail"),
+            ("gg G", "first / last card in the column"),
+            ("h j k l", "move focus (arrows too)"),
+        ],
+    ),
+    (
+        "Filter",
+        &[
+            ("/", "fuzzy search, live (Enter keeps, Esc undoes)"),
+            ("0", "show all priorities"),
+            ("1..n", "show one priority, in field order"),
+            ("Esc C-l", "clear the search (C-l also redraws)"),
+            ("n+1", "show cards with no priority"),
+        ],
+    ),
+    (
+        "Change",
+        &[
+            ("< >", "move the card to the previous / next status"),
+            ("m u", "assign the card to me / unassign everyone"),
+            ("n", "new issue here, at the filtered priority"),
+            ("s d  p h", "pick by letter: status Done, priority High..."),
+            ("s p a", "status / priority / assignee picker for the card"),
+        ],
+    ),
+    (
+        "Open and copy",
+        &[
+            ("C", "show / hide Claude, with context (Zellij)"),
+            ("o", "open the card in the browser"),
+            ("y", "copy the card's URL to the clipboard"),
+            ("Y", "copy agent context for the card (for an agent)"),
+        ],
+    ),
+    (
+        "General",
+        &[
+            ("!", "review failed changes"),
+            ("?", "this help"),
+            ("F", "feedback on gh-board (title, then $EDITOR)"),
+            ("q", "quit"),
+            ("R", "reload everything from GitHub"),
+        ],
+    ),
 ];
+
+/// How keys sort within a help group: punctuation and digits first (in
+/// ASCII order), then letters ignoring case, lower case before upper.
+pub fn help_order(key: &str) -> Vec<(u8, char, bool)> {
+    key.chars()
+        .map(|c| {
+            let class = u8::from(c.is_alphabetic());
+            (class, c.to_ascii_lowercase(), c.is_uppercase())
+        })
+        .collect()
+}
 
 /// Copy the agent context for a card.
 fn copy_context(state: &State, card: &Card) -> Action {
