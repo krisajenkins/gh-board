@@ -28,6 +28,7 @@ pub const HELP: &[(&str, &str)] = &[
     ("o", "open in the browser"),
     ("y", "copy the URL"),
     ("Y", "copy agent context, with description and comments"),
+    ("C", "show / hide Claude, with context (Zellij)"),
     ("r", "reload"),
     ("F", "feedback on gh-board (title, then $EDITOR)"),
     ("?", "this help"),

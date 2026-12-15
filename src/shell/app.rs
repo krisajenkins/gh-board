@@ -20,6 +20,7 @@ use ratatui::crossterm::terminal::{
 use ratatui::layout::Rect;
 
 use crate::model::State;
+use crate::shell::claude::{self, ClaudePane};
 use crate::shell::editor as shell_editor;
 use crate::shell::effects::Runner;
 use crate::shell::gh::{Gh, Transport};
@@ -53,6 +54,8 @@ fn run_with<T: Transport>(
         state,
         ui: UiState::default(),
     };
+    let dir = std::env::temp_dir().join(format!("gh-board-{}", std::process::id()));
+    let mut pane = ClaudePane::new(claude::Cli, dir);
     app = dispatch(app, runner, Msg::Refresh, Instant::now());
     let mut dirty = true;
     loop {
@@ -72,7 +75,7 @@ fn run_with<T: Transport>(
             match event::read()? {
                 Event::Key(key) if key.is_press() => {
                     dirty = true;
-                    match on_key(app, runner, key, terminal)? {
+                    match on_key(app, runner, key, terminal, &mut pane)? {
                         Some(next) => app = next,
                         None => return Ok(()),
                     }
@@ -94,6 +97,7 @@ fn on_key<T: Transport>(
     runner: &Runner<T>,
     key: KeyEvent,
     terminal: &mut DefaultTerminal,
+    pane: &mut ClaudePane<claude::Cli>,
 ) -> io::Result<Option<App>> {
     let now = Instant::now();
     let (ui, outcome) = handle_key(&app.ui, &app.state, key);
@@ -127,6 +131,11 @@ fn on_key<T: Transport>(
                 }
             }
             Action::Copy { text, what } => app.ui = copied(app.ui, &text, &what, now),
+            Action::Claude { context } => {
+                if let Some((message, level)) = toggle_claude(pane, &app.state, &context) {
+                    app.ui = app.ui.notify(message, level, now);
+                }
+            }
             Action::OpenUrl(url) => {
                 if let Err(e) = open_url(&url) {
                     app.ui = app
@@ -150,6 +159,30 @@ fn suspended<R>(terminal: &mut DefaultTerminal, f: impl FnOnce() -> R) -> io::Re
     enable_raw_mode()?;
     terminal.clear()?;
     Ok(result)
+}
+
+/// Show or hide the Claude pane; a notice if that could not be done.
+fn toggle_claude(
+    pane: &mut ClaudePane<claude::Cli>,
+    state: &State,
+    context: &str,
+) -> Option<(String, Level)> {
+    if !claude::in_zellij() {
+        return Some((
+            "C opens Claude in a Zellij floating pane: run gh-board inside Zellij".into(),
+            Level::Warn,
+        ));
+    }
+    let project = match &state.meta {
+        Some(m) => m.title.clone(),
+        None => format!("{} #{}", state.config.owner, state.config.project),
+    };
+    let name = format!("Claude · {project}");
+    let cwd = std::env::current_dir().unwrap_or_else(|_| std::env::temp_dir());
+    match pane.toggle(context, &name, &cwd) {
+        Ok(_) => None,
+        Err(e) => Some((format!("Could not open Claude: {e}"), Level::Error)),
+    }
 }
 
 fn dispatch<T: Transport>(app: App, runner: &Runner<T>, msg: Msg, now: Instant) -> App {

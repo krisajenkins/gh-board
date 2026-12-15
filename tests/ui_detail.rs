@@ -1244,3 +1244,21 @@ fn u_on_the_board_unassigns_everyone_from_the_focused_card() {
         }]
     );
 }
+
+#[test]
+fn shift_c_in_the_detail_tells_claude_the_description_and_comments() {
+    let out = on_detail(ch('C'));
+    let [Action::Claude { context }] = out.actions.as_slice() else {
+        panic!("expected one Claude, got {out:?}");
+    };
+    assert!(out.msgs.is_empty());
+    assert!(
+        context.contains("- The card's detail view is open"),
+        "{context}"
+    );
+    assert!(context.contains("## Card: #3"), "{context}");
+    assert!(
+        context.contains("### Description\n\nDraft the post."),
+        "{context}"
+    );
+}

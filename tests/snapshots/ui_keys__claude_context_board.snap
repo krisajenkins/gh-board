@@ -1,0 +1,32 @@
+---
+source: tests/ui_keys.rs
+expression: text
+---
+# What the user is looking at in gh-board, now
+
+## Project
+
+- Owner: acme
+- Project: 1 (Plans)
+- URL: https://github.com/orgs/acme/projects/1
+- Project ID: proj
+- New issues go into: acme/plans
+- Columns (the project's "Status" field): Todo, Blocked, In Progress, Ready, Done
+- Priorities (the org-level issue field "Priority", set on the issue): Urgent, High, Medium, Low
+
+## The view
+
+- Showing: only priority High
+- Search: none
+- Columns hidden: Done
+
+## Card: #2 Card 2
+
+- URL: https://github.com/acme/plans/issues/2
+- Repo: acme/plans
+- Project item ID: item2
+- State: Open
+- Status: Todo
+- Priority: High
+- Assignees: @zed
+- Labels: none

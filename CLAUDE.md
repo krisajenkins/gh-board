@@ -33,7 +33,7 @@ src/ui/         the UI's pure parts (no terminal, no clock: `now` is passed in):
                 detail scroll), apply_effect/notify/expire, settle (scroll to
                 focus, clamp the detail scroll)
   keys.rs       handle_key(&UiState, &State, KeyEvent) -> (UiState, Outcome
-                { msgs, actions }); Action = Quit/OpenUrl/Redraw/Notify/Edit;
+                { msgs, actions }); Action = Quit/OpenUrl/Redraw/Notify/Edit/Claude;
                 board, detail, picker, prompt and quit-guard keys; HELP
   render.rs     render(frame, &State, &UiState): headers, columns, message
                 line, status line; detail, picker, help and failure overlays
@@ -42,7 +42,8 @@ src/ui/         the UI's pure parts (no terminal, no clock: `now` is passed in):
                 the live state each frame, each carrying its Msg
   editor.rs     $VISUAL/$EDITOR/vi command; decide(edit, success, text) -> Msg
   context.rs    agent_context(&State, &Card): the Markdown `Y` copies (project,
-                card, and the description and comments when the detail is open)
+                card, and the description and comments when the detail is open);
+                board_context(&State): the same plus the view, for `C`
   card.rs       a card's content lines, height and border style
   layout.rs     column widths, sideways scroll, scroll-to-focused-card
   text.rs       display-width fitting (unicode-width), word split, wrap
@@ -59,6 +60,9 @@ src/shell/      the impure part of the library:
                 for the editor
   editor.rs     run the editor on an exclusive temp .md file, read it back,
                 remove it
+  claude.rs     the Claude pane (`C`): Zellij trait (Cli runs `zellij`),
+                ClaudePane::toggle opens/shows/hides a floating `claude` and
+                writes the board context to a file its --settings hooks read
 src/main.rs     parse the options, ratatui::run(app::run)
 examples/       requests.rs (every request, for check-schema), load_board.rs
 scripts/check-schema.sh   validate every document against GitHub's live schema
@@ -157,6 +161,9 @@ Use `nix develop -c <cmd>` outside direnv. Always run `cargo fmt`, clippy and
   `tests/fixtures/echo-editor` (initial text, `.md` file, argv, `:cq`, temp
   file removed), then `ui::editor::decide` through the reducer (comments,
   descriptions, and feedback, whose `:cq` cancels sending).
+- `tests/claude.rs` — `ClaudePane` against a scripted Zellij (open, show,
+  hide, reopen a closed pane, failure, cleanup), and its hook commands run
+  through `sh` (context sent once per change, again after `SessionStart`).
 - `tests/ui_render.rs` — insta snapshots of `render` on a 100x30
   `TestBackend` (`tests/snapshots/`); border and priority colours are
   asserted on buffer cells since snapshots carry no colour. After a

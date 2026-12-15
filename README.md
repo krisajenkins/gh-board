@@ -90,6 +90,7 @@ column's cards are above `↑` and below `↓`.
 | `o`             | Open the card in the browser.                                 |
 | `y`             | Copy the card's URL to the clipboard.                         |
 | `Y`             | Copy agent context for the card: Markdown describing the project and the card, telling an agent with `gh` to act on it. Paste it into `claude` and ask, say, "Can you research this?". |
+| `C`             | Show / hide Claude in a floating pane, with context (needs Zellij; see [Claude](#claude)). |
 | `?`             | Key help.                                                     |
 | `q` `Ctrl-c`    | Quit. Nothing is saved. If changes are still being sent, asks first. |
 
@@ -114,6 +115,28 @@ Search is fuzzy, in the style of fzf. Each card is searched on what it shows:
   `'115` finds #115 whatever its priority. Clearing the search brings the
   filter back.
 
+### Claude
+
+Run inside [Zellij](https://zellij.dev), `C` opens
+[Claude Code](https://claude.com/claude-code) (`claude`, from `PATH`) in a
+floating pane over the board, started in gh-board's working directory. It
+knows it was opened from gh-board and that `gh` is there for changes.
+
+Each `C` tells it what you're looking at: the project, the priority filter
+and search, and the focused card (with the description and comments
+when the detail view is open). That arrives with your next prompt, and again
+only when it has changed, so move to another card, press `C`, and "this
+card" means the new one. A `/clear` in Claude starts over, and the next
+prompt carries the context again.
+
+`C` again from the board shows the same pane, or hides it if it is showing.
+From inside Claude, Zellij's own toggle-floating-panes keys (`Ctrl p` then
+`w` by default) hide it and return you to the board. Exiting Claude closes the
+pane, and the next `C` starts a new session. Changes Claude makes show on the
+board when you reload (`R`).
+
+Outside Zellij, `C` says so and does nothing.
+
 ### The detail view
 
 `Enter` opens the card's fields, description and latest 50 comments (oldest
@@ -134,6 +157,7 @@ GitHub confirms it or `!` if it failed.
 | `o`             | Open in the browser.                                          |
 | `y`             | Copy the URL to the clipboard.                                |
 | `Y`             | Copy agent context, as on the board, plus the description and loaded comments. |
+| `C`             | Show / hide Claude, as on the board; it is told the description and loaded comments too. |
 | `r`             | Reload.                                                       |
 | `F`             | Send feedback about gh-board itself (as on the board).        |
 | `q` `Esc`       | Close the detail view.                                        |

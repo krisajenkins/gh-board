@@ -30,6 +30,11 @@ pub enum Action {
     Notify(String, Level),
     /// Suspend the UI and edit text in `$EDITOR`.
     Edit(Edit),
+    /// Show or hide the Claude pane (`C`), telling it what the user is
+    /// looking at: [`context::board_context`].
+    Claude {
+        context: String,
+    },
 }
 
 /// What a key did.
@@ -73,6 +78,7 @@ pub const HELP: &[(&str, &str)] = &[
     ("o", "open the card in the browser"),
     ("y", "copy the card's URL to the clipboard"),
     ("Y", "copy agent context for the card (for an agent)"),
+    ("C", "show / hide Claude, with context (Zellij)"),
     ("s p a", "status / priority / assignee picker for the card"),
     ("s d  p h", "pick by letter: status Done, priority High..."),
     ("m u", "assign the card to me / unassign everyone"),
@@ -94,6 +100,13 @@ fn copy_url(url: String) -> Action {
     Action::Copy {
         what: url.clone(),
         text: url,
+    }
+}
+
+/// Show or hide the Claude pane, with what's on screen now.
+fn claude(state: &State) -> Action {
+    Action::Claude {
+        context: context::board_context(state),
     }
 }
 
@@ -354,6 +367,7 @@ fn detail_key(ui: UiState, state: &State, key: KeyEvent) -> (UiState, Outcome) {
         KeyCode::Char('!') => return (ui, Outcome::msg(Msg::ReviewFailures)),
         KeyCode::Char('?') => return (with_mode(ui, Mode::Help), Outcome::default()),
         KeyCode::Char('F') => return (feedback(ui), Outcome::default()),
+        KeyCode::Char('C') => return (ui, Outcome::action(claude(state))),
         _ => {}
     }
     let Some(card) = detail::card(state) else {
@@ -628,6 +642,7 @@ fn board_key(ui: UiState, state: &State, key: KeyEvent) -> (UiState, Outcome) {
             );
         }
         KeyCode::Char('F') => return (feedback(ui), Outcome::default()),
+        KeyCode::Char('C') => Outcome::action(claude(state)),
         KeyCode::Char('D') => Outcome::msg(Msg::ToggleHidden),
         KeyCode::Char('R') => Outcome::msg(Msg::Refresh),
         KeyCode::Char('!') => Outcome::msg(Msg::ReviewFailures),

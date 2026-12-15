@@ -1,9 +1,10 @@
 //! "Agent context" for `Y`: a Markdown brief on the focused card and its
 //! project, to paste into a coding agent that has `gh`. Pure.
 
+use crate::model::Filter;
 use crate::model::{self, State};
 use crate::types::Card;
-use crate::ui::detail::state_label;
+use crate::ui::detail::{self, state_label};
 
 const PREAMBLE: &str = "\
 You are helping manage a GitHub project. The `gh` CLI is installed and logged \
@@ -17,12 +18,42 @@ to this card unless asked otherwise.";
 /// too.
 pub fn agent_context(state: &State, card: &Card) -> String {
     let mut out = String::new();
-    let mut line = |s: String| {
-        out.push_str(&s);
-        out.push('\n');
-    };
-    line(PREAMBLE.into());
+    push(&mut out, PREAMBLE.into());
+    project(state, &mut out);
+    card_section(state, card, &mut out);
+    out
+}
 
+/// What a Claude pane opened from the board is told the user is looking at:
+/// the project, the view (filter, search, whether the detail is open) and the
+/// focused card, if any, as `Y` would describe it.
+pub fn board_context(state: &State) -> String {
+    let mut out = String::new();
+    push(
+        &mut out,
+        "# What the user is looking at in gh-board, now".into(),
+    );
+    project(state, &mut out);
+    view(state, &mut out);
+    let board = model::board(state);
+    match detail::card(state).or_else(|| board.focused().cloned()) {
+        Some(card) => card_section(state, &card, &mut out),
+        None => {
+            push(&mut out, String::new());
+            push(&mut out, "No card is focused.".into());
+        }
+    }
+    out
+}
+
+fn push(out: &mut String, s: String) {
+    out.push_str(&s);
+    out.push('\n');
+}
+
+/// The project section.
+fn project(state: &State, out: &mut String) {
+    let mut line = |s: String| push(out, s);
     let config = &state.config;
     let meta = state.meta.as_ref();
     line(String::new());
@@ -64,7 +95,55 @@ pub fn agent_context(state: &State, card: &Card) -> String {
             ));
         }
     }
+}
 
+/// The view section: the filter, the search, hidden statuses, and whether the
+/// detail view is open.
+fn view(state: &State, out: &mut String) {
+    let mut line = |s: String| push(out, s);
+    line(String::new());
+    line("## The view".into());
+    line(String::new());
+    let priority = |id: &str| {
+        state
+            .meta
+            .as_ref()
+            .and_then(|m| m.priority_field.as_ref())
+            .and_then(|pf| pf.option_name(id))
+            .unwrap_or(id)
+            .to_string()
+    };
+    let filter = match &state.filter {
+        Filter::All => "all priorities".to_string(),
+        Filter::NoPriority => "only cards with no priority".into(),
+        Filter::Priority(id) => format!("only priority {}", priority(id)),
+    };
+    if state.search.is_empty() {
+        line(format!("- Showing: {filter}"));
+        line("- Search: none".into());
+    } else {
+        line("- Showing: every priority (a search ignores the priority filter)".into());
+        line(format!("- Search (fuzzy, per field): {}", state.search));
+    }
+    let hidden = &state.config.hidden_statuses;
+    if !hidden.is_empty() {
+        let how = if state.show_hidden {
+            "Columns usually hidden, shown now"
+        } else {
+            "Columns hidden"
+        };
+        line(format!("- {how}: {}", hidden.join(", ")));
+    }
+    if state.detail.is_some() {
+        line("- The card's detail view is open: its description and comments follow".into());
+    }
+}
+
+/// The card's section: its fields, and its description and comments when the
+/// detail view is open on it.
+fn card_section(state: &State, card: &Card, out: &mut String) {
+    let mut line = |s: String| push(out, s);
+    let meta = state.meta.as_ref();
     line(String::new());
     match card.number {
         Some(n) => line(format!("## Card: #{n} {}", card.title)),
@@ -116,7 +195,7 @@ pub fn agent_context(state: &State, card: &Card) -> String {
 
     let detail = state.detail.as_ref().filter(|d| d.item_id == card.item_id);
     let Some(detail) = detail else {
-        return out;
+        return;
     };
     if let Some((body, _)) = model::description(Some(detail), &state.ops, &card.item_id) {
         let body = body.replace('\r', "");
@@ -147,7 +226,6 @@ pub fn agent_context(state: &State, card: &Card) -> String {
             line(c.body.replace('\r', "").trim_end().into());
         }
     }
-    out
 }
 
 fn or_none(s: &str) -> &str {

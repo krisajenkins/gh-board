@@ -637,3 +637,39 @@ fn a_quoted_number_finds_the_issue() {
     assert_eq!(s.search, "'115");
     assert_eq!(shape(&s)[0].1, vec![115, 2115]);
 }
+
+// The Claude pane --------------------------------------------------------------
+
+fn claude_context(out: Outcome) -> String {
+    match out.actions.as_slice() {
+        [Action::Claude { context }] if out.msgs.is_empty() => context.clone(),
+        other => panic!("expected one Claude, got {other:?}"),
+    }
+}
+
+#[test]
+fn shift_c_shows_claude_what_the_board_shows() {
+    let s = step(loaded(), Msg::FilterKey(2));
+    let text = claude_context(handle_key(&UiState::default(), &s, ch('C')).1);
+    assert_eq!(text, gh_board::ui::context::board_context(&s));
+    insta::assert_snapshot!("claude_context_board", text);
+}
+
+#[test]
+fn claude_context_names_the_search_over_the_filter() {
+    let s = step(loaded(), Msg::FilterKey(1));
+    let s = step(s, Msg::Search("post".into()));
+    let text = claude_context(handle_key(&UiState::default(), &s, ch('C')).1);
+    assert!(text.contains("- Search (fuzzy, per field): post"), "{text}");
+    assert!(
+        text.contains("a search ignores the priority filter"),
+        "{text}"
+    );
+}
+
+#[test]
+fn claude_context_without_cards_says_so() {
+    let s = step(State::new(config()), Msg::Refresh);
+    let text = claude_context(handle_key(&UiState::default(), &s, ch('C')).1);
+    assert!(text.contains("No card is focused."), "{text}");
+}
